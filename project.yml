@@ -1,0 +1,41 @@
+# Projeto do app "Arara Captura" para o XcodeGen (gera o .xcodeproj no Mac: `xcodegen generate`).
+# App de iPhone que grava o movimento da mandíbula com a câmera do Face ID (TrueDepth) e o clipe
+# com marcadores, e envia a gravação ao Araradental pelo QR de uso único.
+name: AraraCaptura
+options:
+  bundleIdPrefix: br.com.araradental
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  # OpenCV com o módulo de marcadores ArUco (objdetect), empacotado para Swift Package Manager.
+  opencv2:
+    url: https://github.com/yeatse/opencv-spm
+    from: 4.10.0
+targets:
+  AraraCaptura:
+    type: application
+    platform: iOS
+    sources: [AraraCaptura]
+    dependencies:
+      - package: opencv2
+    settings:
+      base:
+        SWIFT_OBJC_BRIDGING_HEADER: AraraCaptura/Fontes/AraraCaptura-Bridging-Header.h
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        TARGETED_DEVICE_FAMILY: "1"          # só iPhone (o Face ID do iPad Pro também serviria, mas não foi testado)
+    info:
+      path: AraraCaptura/Info.plist
+      properties:
+        CFBundleDisplayName: Arara Captura
+        NSCameraUsageDescription: "A câmera do Face ID acompanha a cabeça e os marcadores do clipe para gravar o movimento da mandíbula."
+        UIRequiredDeviceCapabilities: [arkit, front-facing-camera]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UILaunchScreen: {}
+        # O QR do Araradental abre o app por este esquema: araracaptura://gravar?envio=...
+        CFBundleURLTypes:
+          - CFBundleURLName: br.com.araradental.captura
+            CFBundleURLSchemes: [araracaptura]
+        # O Araradental da clínica pode estar na rede local por http (IP da clínica); pela internet é https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "Para enviar a gravação ao Araradental da clínica pela rede Wi-Fi."

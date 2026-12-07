@@ -1,0 +1,6 @@
+# Gerados no Mac/na build: não vão para o repositório.
+*.xcodeproj
+build/
+Payload/
+*.ipa
+.DS_Store

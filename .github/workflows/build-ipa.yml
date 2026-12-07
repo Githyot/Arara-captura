@@ -1,0 +1,32 @@
+# Build do app "Arara Captura" no Mac do GitHub Actions, SEM assinatura.
+# Sai um .ipa que o Sideloadly (no PC Windows) assina com o Apple ID grátis e instala no iPhone
+# (vale 7 dias; depois é só reinstalar). Roda quando há push no main ou pelo botão "Run workflow".
+name: build-ipa
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Escolher o Xcode mais novo da máquina
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Gerar o projeto (XcodeGen)
+        run: brew install xcodegen && xcodegen generate
+      - name: Compilar para iPhone sem assinar
+        run: |
+          xcodebuild -project AraraCaptura.xcodeproj -scheme AraraCaptura -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Empacotar o .ipa (pasta Payload zipada)
+        run: |
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/AraraCaptura.app Payload/
+          zip -qry AraraCaptura.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AraraCaptura-ipa
+          path: AraraCaptura.ipa
+          retention-days: 14

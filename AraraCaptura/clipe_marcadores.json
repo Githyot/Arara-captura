@@ -1,0 +1,72 @@
+{
+  "versao": 1,
+  "peca": "clipe_bancada",
+  "referencial": "mm; X direita do paciente, Y vestibular, Z para cima (igual ao oclusao.py); origem entre as bordas incisais de 31 e 41",
+  "dicionario_aruco": "DICT_4X4_50",
+  "marcador_lado_mm": 22.0,
+  "marcadores": [
+    {
+      "id": 0,
+      "cantos_mm": [
+        [
+          -1.0,
+          22.35,
+          -21.75
+        ],
+        [
+          -23.0,
+          22.35,
+          -21.75
+        ],
+        [
+          -23.0,
+          22.35,
+          -43.75
+        ],
+        [
+          -1.0,
+          22.35,
+          -43.75
+        ]
+      ]
+    },
+    {
+      "id": 1,
+      "cantos_mm": [
+        [
+          23.0,
+          22.35,
+          -21.75
+        ],
+        [
+          1.0,
+          22.35,
+          -21.75
+        ],
+        [
+          1.0,
+          22.35,
+          -43.75
+        ],
+        [
+          23.0,
+          22.35,
+          -43.75
+        ]
+      ]
+    }
+  ],
+  "volume_mm3": 5881.6,
+  "caixa_mm": [
+    [
+      -25.0,
+      -5.38,
+      -45.75
+    ],
+    [
+      25.0,
+      22.65,
+      -4.5
+    ]
+  ]
+}
