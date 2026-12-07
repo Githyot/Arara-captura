@@ -8,16 +8,18 @@ options:
     iOS: "16.0"
 packages:
   # OpenCV com o módulo de marcadores ArUco (objdetect), empacotado para Swift Package Manager.
-  opencv2:
+  # Versão fixa: a 5.x mudou os nomes dos produtos.
+  OpenCV:
     url: https://github.com/yeatse/opencv-spm
-    from: 4.10.0
+    exactVersion: 4.13.0
 targets:
   AraraCaptura:
     type: application
     platform: iOS
     sources: [AraraCaptura]
     dependencies:
-      - package: opencv2
+      - package: OpenCV
+        product: OpenCV
     settings:
       base:
         SWIFT_OBJC_BRIDGING_HEADER: AraraCaptura/Fontes/AraraCaptura-Bridging-Header.h
