@@ -17,6 +17,13 @@ final class Rastreador: NSObject, ObservableObject {
     @Published var progressoEtapa: Double = 0
     @Published private(set) var gravando = false
     @Published private(set) var gravacaoPronta: Gravacao?
+    /// Modo bancada: iPhone parado no tripé fazendo o papel da cabeça (manequim/articulador não têm rosto
+    /// para o Face ID). A pose da cabeça vira a identidade: tudo é medido em relação ao próprio iPhone.
+    @Published var modoBancada = false {
+        didSet { trava.lock(); bancadaNaFila = modoBancada; trava.unlock() }
+    }
+    private let trava = NSLock()
+    private var bancadaNaFila = false                 // cópia lida pela fila "rastreio"
 
     let sessao = ARSession()
     private let fila = DispatchQueue(label: "rastreio", qos: .userInteractive)  // detecção fora da tela
@@ -104,7 +111,7 @@ final class Rastreador: NSObject, ObservableObject {
         let modelo = UIDevice.current.model
         gravacaoPronta = Gravacao(criado_em: ISO8601DateFormatter().string(from: Date()),
                                   aparelho: Aparelho(modelo: modelo, ios: UIDevice.current.systemVersion),
-                                  referencia_cabeca: "face_anchor", fps: 60, clipe: nomeClipe, quadros: quadros)
+                                  referencia_cabeca: modoBancada ? "camera_fixa" : "face_anchor", fps: 60, clipe: nomeClipe, quadros: quadros)
     }
 }
 
@@ -133,7 +140,10 @@ extension Rastreador: ARSessionDelegate {
     private func processar(_ frame: ARFrame) {
         // Cabeça: âncora do rosto vista da câmera (câmera⁻¹ · rosto, as duas no mundo do ARKit).
         let rosto = frame.anchors.compactMap { $0 as? ARFaceAnchor }.first(where: { $0.isTracked })
-        let cabeca = rosto.map { paraOpenCV(simd_mul(frame.camera.transform.inverse, $0.transform)) }
+        trava.lock(); let bancada = bancadaNaFila; trava.unlock()
+        let cabeca: (simd_double3x3, simd_double3)? = bancada
+            ? (matrix_identity_double3x3, .zero)
+            : rosto.map { paraOpenCV(simd_mul(frame.camera.transform.inverse, $0.transform)) }
 
         // Profundidade do Face ID, quando este quadro tem (vem a ~15 por segundo), em metros (Float32).
         var mapa: CVPixelBuffer?

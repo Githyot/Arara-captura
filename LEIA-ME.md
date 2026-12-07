@@ -45,6 +45,21 @@ O OpenCV vem pelo Swift Package Manager (`opencv-spm`, licença Apache 2.0, pode
 | `Fontes/CapturaView.swift` | Telas |
 | `clipe_marcadores.json` | Cantos dos marcadores do clipe de bancada (gerado por `../clipe/gerar_clipe.py`) |
 
+## Teste na bancada (manequim ou articulador, sem QR)
+
+O Face ID acha a cabeça pelo rosto, e o manequim não tem rosto. No **modo bancada** o iPhone fica parado
+no tripé e faz o papel da cabeça (a pose da cabeça vira a identidade e a gravação sai com
+`referencia_cabeca: "camera_fixa"`). Por isso o tripé não pode mexer durante a gravação.
+
+1. Abra o app sem QR e ligue **Modo bancada**.
+2. iPhone no tripé a uns 25 cm, na altura dos incisivos, com os marcadores do clipe com ✓.
+3. Toque **Gravar na bancada** e siga as etapas (MIH parada, abrir e segurar, protrusão e lateralidades
+   até o limite, tocando "Chegou no limite e voltou").
+4. No fim a tela mostra abertura, laterais e protrusão no ponto incisal, calculadas com a mesma conta do
+   Araradental (`Medidas.swift` = `jawrecord-core.js`). Compare com a régua no articulador.
+5. **Compartilhar a gravação (JSON)** manda o arquivo por AirDrop ou WhatsApp para conferir no computador
+   (`registro-movimento/movimento/movimento.py`).
+
 ## O que ainda precisa ser validado na bancada
 
 - Precisão real contra régua/paquímetro com o typodont (o ~0,2 mm é de teste sintético).

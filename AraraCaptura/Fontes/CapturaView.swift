@@ -22,6 +22,7 @@ struct CapturaView: View {
     @State private var mensagem: String?
     @State private var enviando = false
     @State private var medidas: [String: Double?]?
+    @State private var arquivoBancada: URL?          // JSON da gravação de bancada, para compartilhar
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -49,25 +50,41 @@ struct CapturaView: View {
         }
         .onAppear { rastreador.ligar(); Task { await conferirConvite() } }
         .onDisappear { rastreador.desligar() }
-        .onChange(of: rastreador.gravacaoPronta != nil) { pronta in if pronta { Task { await enviar() } } }
+        .onChange(of: rastreador.gravacaoPronta != nil) { pronta in
+            guard pronta else { return }
+            if convite == nil { medirNaBancada() } else { Task { await enviar() } }
+        }
         .onChange(of: convite) { _ in medidas = nil; Task { await conferirConvite() } }   // QR de outro paciente
     }
 
     /// Três luzes: rosto (cabeça), marcadores do clipe e profundidade do Face ID.
     private var indicadores: some View {
         HStack(spacing: 16) {
-            Label("Rosto", systemImage: rastreador.rostoVisivel ? "checkmark.circle.fill" : "xmark.circle")
+            // Na bancada não há rosto: o próprio iPhone é a referência, então a luz some.
+            if !rastreador.modoBancada {
+                Label("Rosto", systemImage: rastreador.rostoVisivel ? "checkmark.circle.fill" : "xmark.circle")
+            }
             Label("Marcadores \(rastreador.marcadoresVisiveis)", systemImage: rastreador.marcadoresVisiveis > 0 ? "checkmark.circle.fill" : "xmark.circle")
             Label("Profundidade", systemImage: rastreador.usandoProfundidade ? "checkmark.circle.fill" : "circle.dashed")
         }
         .font(.footnote)
     }
 
+    /// Sem QR: modo bancada (teste no manequim/articulador, medidas na tela). Com QR: gravação do paciente.
     private var controles: some View {
         VStack(spacing: 8) {
             if convite == nil {
-                Text("Abra o QR no Araradental (paciente → Movimentos → Gravar com o iPhone) e aponte a câmera do iPhone para ele.")
-                    .multilineTextAlignment(.center)
+                Text("Paciente: abra o QR no Araradental (Movimentos → Gravar com o iPhone).")
+                    .font(.footnote).multilineTextAlignment(.center)
+                Toggle("Modo bancada (iPhone fixo no tripé, sem rosto)", isOn: $rastreador.modoBancada)
+                if rastreador.modoBancada {
+                    Button("Gravar na bancada") { arquivoBancada = nil; rastreador.comecarGravacao() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(rastreador.marcadoresVisiveis == 0)
+                    if let arquivoBancada {
+                        ShareLink("Compartilhar a gravação (JSON)", item: arquivoBancada)
+                    }
+                }
             } else {
                 Text("Paciente \(iniciais ?? "…")").font(.headline)
                 Text("Celular a uns 25 cm do rosto, na altura da boca. Rosto e marcadores com ✓ antes de começar.")
@@ -78,6 +95,17 @@ struct CapturaView: View {
             }
         }
     }
+
+    /// Bancada: mede no próprio iPhone e guarda o JSON para mandar por AirDrop/WhatsApp e comparar com a régua.
+    private func medirNaBancada() {
+        guard let g = rastreador.gravacaoPronta else { return }
+        let m = MedidasIncisal(g)
+        mensagem = "Bancada: abertura \(fmt(m.abertura)) · direita \(fmt(m.lateralDireita)) · esquerda \(fmt(m.lateralEsquerda)) · protrusão \(fmt(m.protrusao)) · \(m.quadrosValidos) de \(g.quadros.count) quadros com marcador. Compare com a régua."
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bancada-\(Int(Date().timeIntervalSince1970)).json")
+        if let dados = try? JSONEncoder().encode(g), (try? dados.write(to: url)) != nil { arquivoBancada = url }
+    }
+
+    private func fmt(_ v: Double?) -> String { v.map { String(format: "%.1f mm", $0) } ?? "—" }
 
     private func resultado(_ m: [String: Double?]) -> some View {
         let mm = { (k: String) in (m[k] ?? nil).map { String(format: "%.1f mm", $0) } ?? "—" }
