@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write   # para atualizar a release "ultima" com o .ipa
 jobs:
   ipa:
     runs-on: macos-15
@@ -30,3 +32,11 @@ jobs:
           name: AraraCaptura-ipa
           path: AraraCaptura.ipa
           retention-days: 14
+      # Link fixo para baixar sem entrar no GitHub: Releases → "ultima" → AraraCaptura.ipa.
+      - name: Atualizar a release "ultima"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima AraraCaptura.ipa --title "Última build" \
+            --notes "Build ${GITHUB_SHA::7} sem assinatura. Instale com o Sideloadly (Apple ID grátis, vale 7 dias)."
